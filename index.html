@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NyaySetu (Indian Legal Clarifier) | Bridge to Justice</title>
+  <meta name="description" content="Clarify your rights, understand your fault, and navigate Indian law. Free diagnostic tool for consumer, tenancy, and traffic disputes.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Persistent Safety Disclaimer Banner -->
+  <div class="safety-banner">
+    <div class="container">
+      <span><strong>⚠️ Disclaimer:</strong> NyaySetu is an informational tool, NOT a licensed legal advisor. This does not constitute legal advice.</span>
+    </div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header>
+    <div class="container">
+      <a href="#" class="brand" onclick="navigate('home'); return false;" id="nav-brand-logo">
+        <div class="brand-logo">⚖️</div>
+        <div class="brand-text">
+          <span class="brand-name" id="ui-appName">NyaySetu</span>
+          <span class="brand-sub" id="ui-tagline">Bridge to Justice</span>
+        </div>
+      </a>
+      
+      <nav>
+        <a href="#" class="nav-link active" onclick="navigate('home'); return false;" id="ui-navHome">Home</a>
+        <a href="#" class="nav-link" onclick="navigate('clarifier'); return false;" id="ui-navClarifier">Dispute Clarifier</a>
+        <a href="#" class="nav-link" onclick="navigate('resources'); return false;" id="ui-navResources">Legal Guides</a>
+        <a href="#" class="nav-link" onclick="navigate('generator'); return false;" id="ui-navGenerator">Notice Generator</a>
+        <a href="#" class="nav-link" onclick="navigate('lawyers'); return false;" id="ui-navLawyers">Lawyer Directory</a>
+        <a href="#" class="nav-link" onclick="navigate('support'); return false;" id="ui-navSupport">Customer Care</a>
+        <a href="#" class="nav-link" onclick="navigate('admin'); return false;" id="ui-navAdmin">Admin Panel</a>
+        
+        <select class="lang-selector" onchange="changeLanguage(this.value)" id="lang-select-dropdown">
+          <option value="en">English</option>
+          <option value="hi">हिंदी (Hindi)</option>
+          <option value="bn">বাংলা (Bengali)</option>
+          <option value="te">తెలుగు (Telugu)</option>
+          <option value="mr">मराठी (Marathi)</option>
+          <option value="ta">தமிழ் (Tamil)</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+        </select>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main View Containers -->
+  <main class="container">
+
+    <!-- View 1: Home / Dashboard -->
+    <div id="view-home" class="view active">
+      <div class="hero">
+        <h1 id="hero-title">Clarify Your Rights, Understand Your Fault</h1>
+        <p id="hero-desc">Navigate Indian Law simply. Learn where you stand in minor disputes before hiring an advocate.</p>
+        <div class="cta-group">
+          <button class="btn-primary" onclick="navigate('clarifier')" id="ui-startWizardBtn">Start Dispute Clarifier</button>
+          <button class="btn-secondary" onclick="navigate('resources')" id="ui-learnMoreBtn">Browse Legal Guides</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <i class="search-icon">🔍</i>
+        <input type="text" id="dispute-search-input" onkeyup="filterHomeDisputes()" placeholder="Search disputes, laws or guides...">
+      </div>
+
+      <h2 class="section-title" id="ui-selectCategory">Select a Dispute Category</h2>
+      <div class="categories-grid" id="disputes-cards-container">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </div>
+
+    <!-- View 2: Dispute Clarifier Wizard -->
+    <div id="view-clarifier" class="view">
+      <div class="wizard-header">
+        <div class="wizard-title-bar">
+          <h2 id="wizard-category-name">Dispute Clarifier</h2>
+          <span class="step-tracker" id="step-counter">Step 1 of 4</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="wizard-progress"></div>
+        </div>
+      </div>
+
+      <div class="wizard-body">
+        <!-- Category Selection Card (Shown if no active category selected) -->
+        <div class="question-card" id="selector-card">
+          <h3 id="ui-selectCategoryPrompt">Which area is your dispute in?</h3>
+          <div class="options-stack" id="wizard-categories-list">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- Question Render Card -->
+        <div class="question-card" id="question-card" style="display: none;">
+          <h3 id="question-text">Question Text</h3>
+          <div class="options-stack">
+            <button class="option-btn" onclick="selectAnswer('yes')" id="ui-yesBtn">Yes</button>
+            <button class="option-btn" onclick="selectAnswer('no')" id="ui-noBtn">No</button>
+          </div>
+        </div>
+
+        <!-- Diagnostic Analysis Result Card -->
+        <div class="results-card" id="results-card" style="display: none;">
+          <h2 class="section-title" id="ui-resultsTitle">Analysis Assessment</h2>
+          
+          <div class="results-grid">
+            <div class="gauge-section">
+              <div class="gauge-container">
+                <svg class="gauge-circle" viewBox="0 0 200 200">
+                  <circle class="gauge-bg" cx="100" cy="100" r="90"></circle>
+                  <circle class="gauge-fill" id="results-gauge" cx="100" cy="100" r="90"></circle>
+                </svg>
+                <div class="gauge-value">
+                  <span id="results-percentage">0%</span>
+                  <span class="gauge-label" id="ui-liabilityLabel">Your Fault</span>
+                </div>
+              </div>
+              <div class="gauge-status" id="results-status">Not at Fault</div>
+            </div>
+
+            <div class="details-section">
+              <h3 id="ui-rightsTitle">Your Legal Rights</h3>
+              <div class="result-explanation" id="results-explanation">
+                Detailed fault explanation goes here.
+              </div>
+              <ul class="rights-list" id="results-rights-list">
+                <!-- Rendered dynamically by app.js -->
+              </ul>
+            </div>
+
+            <div class="laws-section">
+              <h3 id="ui-lawsTitle">Applicable Legal Provisions</h3>
+              <div class="laws-grid" id="results-laws-grid">
+                <!-- Rendered dynamically by app.js -->
+              </div>
+            </div>
+          </div>
+
+          <div class="results-actions">
+            <button class="btn-secondary" onclick="restartWizard()" id="ui-restartBtn">Start New Assessment</button>
+            <button class="btn-secondary" onclick="uploadDisputeAsQuery()" id="ui-uploadDisputeBtn">Upload Dispute to Support</button>
+            <button class="btn-primary" onclick="proceedToNoticeGenerator()" id="ui-generateNotice">Draft Demand Notice</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-navigation" id="wizard-nav-buttons" style="display: none;">
+        <button class="btn-secondary" onclick="previousQuestion()" id="ui-backBtn">Back</button>
+        <button class="btn-primary" onclick="nextQuestion()" id="ui-nextBtn" style="visibility: hidden;">Next</button>
+      </div>
+    </div>
+
+    <!-- View 3: Resource Hub -->
+    <div id="view-resources" class="view">
+      <div class="resources-layout">
+        <div class="guides-panel">
+          <h2 class="section-title" style="text-align: left;" id="ui-guidesTitle">Action Plans & Legal Guides</h2>
+          <div id="guides-container">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <div class="checklists-panel">
+          <h2 class="section-title" style="text-align: left;" id="ui-checklistsTitle">Evidence Checklists</h2>
+          <div id="checklists-container">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 4: Document Notice Generator -->
+    <div id="view-generator" class="view">
+      <div class="generator-layout">
+        <div class="fields-panel">
+          <h3 id="ui-noticeFormTitle">Legal Notice Generator</h3>
+          <div class="form-group">
+            <label for="template-select-dropdown" id="ui-selectTemplateLabel">Select Notice Template</label>
+            <select id="template-select-dropdown" onchange="loadNoticeFields(this.value)">
+              <!-- Rendered dynamically -->
+            </select>
+          </div>
+          <div id="notice-inputs-container">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+          <div class="form-group" style="margin-top: 24px;">
+            <button class="btn-primary" style="width: 100%;" onclick="openCheckout()" id="ui-payToDownload">Pay ₹99 to Download Notice</button>
+          </div>
+        </div>
+
+        <div class="preview-panel">
+          <h3 id="ui-noticePreviewTitle">Live Notice Draft</h3>
+          <div class="paper-preview" id="notice-paper-preview">
+            <!-- Live preview compiled by app.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 5: Lawyer Directory -->
+    <div id="view-lawyers" class="view">
+      <div class="directory-header">
+        <h2 id="ui-navLawyersTitle">Verified Lawyer Directory</h2>
+        <div class="directory-filters">
+          <select class="filter-select" id="lawyer-city-filter" onchange="filterLawyers()">
+            <option value="" id="ui-cityLabel">All Cities</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Mumbai">Mumbai</option>
+            <option value="Bengaluru">Bengaluru</option>
+            <option value="Chennai">Chennai</option>
+            <option value="Kolkata">Kolkata</option>
+          </select>
+          <select class="filter-select" id="lawyer-specialty-filter" onchange="filterLawyers()">
+            <option value="" id="ui-specialtyLabel">All Specialties</option>
+            <option value="deposit">Rent Disputes</option>
+            <option value="accident">Accident Claims</option>
+            <option value="consumer">Consumer Court</option>
+            <option value="eviction">Tenant Eviction</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="search-box" style="max-width: 100%; margin-bottom: 40px;">
+        <i class="search-icon">🔍</i>
+        <input type="text" id="lawyer-search-input" onkeyup="filterLawyers()" placeholder="Search lawyers by name or specialty...">
+      </div>
+
+      <div class="lawyers-grid" id="lawyers-list-container">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </div>
+
+    <!-- View: Customer Care & Support -->
+    <div id="view-support" class="view">
+      <div class="wizard-header" style="margin-bottom: 24px;">
+        <h2 id="ui-supportTitle">Customer Care & Helpdesk</h2>
+        <p id="ui-supportDesc" style="color: var(--text-muted); font-size: 0.95rem; margin-top: 6px;">Have a legal query or platform issue? Upload it here. Our team will review and respond.</p>
+      </div>
+
+      <div class="support-layout">
+        <!-- Sidebar / Contact Details and Form -->
+        <div class="support-sidebar">
+          <div class="contact-card">
+            <h3 id="ui-contactSupportTitle">Contact Support Helpline</h3>
+            <p>Our dedicated legal assistants and support staff are here to help you navigate your queries.</p>
+            <div class="contact-details">
+              <div class="contact-item">
+                <span>📞</span>
+                <strong id="ui-supportPhone">+91 1800-555-NYAY (6929)</strong>
+              </div>
+              <div class="contact-item">
+                <span>✉️</span>
+                <span id="ui-supportEmail">support@nyaysetu.gov.in</span>
+              </div>
+              <div class="contact-item">
+                <span>🕒</span>
+                <span id="ui-supportHours">Hours: 9 AM - 6 PM (Mon-Sat)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Ticket Form -->
+          <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: 32px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+            <form id="support-query-form" onsubmit="submitSupportQuery(event)">
+              <div class="form-group">
+                <label for="support-query-name">Your Name</label>
+                <input type="text" id="support-query-name" placeholder="e.g. Rahul Sharma" required style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans);">
+              </div>
+
+              <div class="form-group">
+                <label for="support-query-contact">Email / Mobile Number</label>
+                <input type="text" id="support-query-contact" placeholder="e.g. rahul@example.com or +91 9876543210" required style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans);">
+              </div>
+
+              <div class="form-group">
+                <label for="support-query-category" id="ui-issueCategoryLabel">Dispute / Help Category</label>
+                <select id="support-query-category" required style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans); background: var(--bg-card);">
+                  <option value="" id="ui-selectCategoryOption">Select Category...</option>
+                  <option value="deposit">Rent Disputes (Landlord-Tenant)</option>
+                  <option value="accident">Vehicle Accident & Damage Claims</option>
+                  <option value="consumer">Product Defect & Service Deficiency</option>
+                  <option value="eviction">Tenant Eviction & Rent Default</option>
+                  <option value="general">General / Other Indian Law Query</option>
+                  <option value="technical">Technical / Platform Issue</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="support-query-title" id="ui-issueTitleLabel">Issue / Query Title</label>
+                <input type="text" id="support-query-title" placeholder="Brief subject of your query" required style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans);">
+              </div>
+
+              <div class="form-group">
+                <label for="support-query-desc" id="ui-issueDescLabel">Describe your Issue or Dispute Details</label>
+                <textarea id="support-query-desc" rows="5" placeholder="Please provide details of your case or issue..." required style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans); resize: vertical;"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="support-query-file">Upload Evidence / Documents (Optional)</label>
+                <input type="file" id="support-query-file" style="width: 100%; padding: 10px 0; font-family: var(--font-sans);">
+              </div>
+
+              <button type="submit" class="btn-primary" style="width: 100%;" id="ui-submitQueryBtn">Submit & Upload Query</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Ticket Tracker Area -->
+        <div class="tickets-card">
+          <h3 id="ui-ticketListTitle">Your Support Tickets & Queries</h3>
+          <div id="support-tickets-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 6: Admin Panel (Legal Update Mechanism) -->
+    <div id="view-admin" class="view">
+      <div class="wizard-header">
+        <h2 id="ui-navAdminTitle">Legal Update Control Panel</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 6px;">Update diagnostic trees, toggles, and sections as Parliament amends laws.</p>
+      </div>
+
+      <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: 32px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); max-width: 700px; margin: 0 auto;">
+        
+        <!-- Toggle Criminal Code System -->
+        <div class="form-group">
+          <label id="ui-activeCriminalCode" style="font-weight: 700;">Active Criminal Code System</label>
+          <div style="display: flex; gap: 24px; margin-top: 10px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer;">
+              <input type="radio" name="law-system" value="BNS" id="law-system-bns" checked onchange="toggleLawSystem('BNS')" style="width: 18px; height: 18px; accent-color: var(--primary);">
+              BNS (Bharatiya Nyaya Sanhita) 2023
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer;">
+              <input type="radio" name="law-system" value="IPC" id="law-system-ipc" onchange="toggleLawSystem('IPC')" style="width: 18px; height: 18px; accent-color: var(--primary);">
+              IPC (Indian Penal Code) 1860
+            </label>
+          </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 30px 0;">
+
+        <!-- Edit Law Database Sections -->
+        <h3 style="font-size: 1.15rem; color: var(--primary); margin-bottom: 20px;">Database Customization (Overriding default provisions)</h3>
+        
+        <div class="form-group">
+          <label for="admin-category-select">Select Dispute Category</label>
+          <select id="admin-category-select" onchange="loadAdminCategoryData(this.value)">
+            <option value="deposit">Landlord-Tenant Security Deposit</option>
+            <option value="accident">Vehicle Accident & Damage Claims</option>
+            <option value="consumer">Product Defect & Service Deficiency</option>
+            <option value="eviction">Tenant Eviction & Rent Default</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="admin-law-act">Applicable Act Name (English)</label>
+          <input type="text" id="admin-law-act" placeholder="e.g. Model Tenancy Act, 2021">
+        </div>
+
+        <div class="form-group">
+          <label for="admin-law-section">Applicable Section Code</label>
+          <input type="text" id="admin-law-section" placeholder="e.g. Section 11">
+        </div>
+
+        <div class="form-group">
+          <label for="admin-law-details">Applicable Section Details (English)</label>
+          <textarea id="admin-law-details" rows="4" placeholder="Mandates return of deposit..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 16px; margin-top: 30px;">
+          <button class="btn-primary" style="flex: 1;" onclick="saveAdminChanges()" id="ui-saveConfig">Save Changes</button>
+          <button class="btn-secondary" style="flex: 1;" onclick="resetAdminDefaults()" id="ui-resetConfig">Reset Database Defaults</button>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 30px 0;">
+
+        <!-- User Submitted Queries Section -->
+        <h3 id="ui-adminQueriesTitle" style="font-size: 1.15rem; color: var(--primary); margin-bottom: 20px;">User Submitted Queries & Issues</h3>
+        <div id="admin-queries-list">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 NyaySetu Portal. Designed under the DPDP Act 2023 for data safety. Stored entirely in India.</p>
+    </div>
+  </footer>
+
+  <!-- DPDP Consent Dialog (Triggered on first load) -->
+  <div class="overlay-modal" id="dpdp-consent-modal">
+    <div class="modal-content">
+      <span class="modal-icon">🔒</span>
+      <h3 id="ui-dpdpTitle">Data Privacy Consent (DPDP Act 2023)</h3>
+      <p id="ui-dpdpText">We value your privacy. In compliance with India's DPDP Act 2023, all dispute calculations are processed entirely on your device. We do not store or transmit your personal case details without explicit request.</p>
+      <button class="modal-btn" onclick="acceptDPDP()" id="ui-dpdpAccept">Agree & Proceed</button>
+    </div>
+  </div>
+
+  <!-- Safety Disclaimer Confirmation Modal (Triggered after DPDP consent on first load) -->
+  <div class="overlay-modal" id="disclaimer-modal">
+    <div class="modal-content">
+      <span class="modal-icon">⚖️</span>
+      <h3 id="ui-disclaimerTitle">Mandatory Safety Disclaimer</h3>
+      <p id="ui-disclaimerText">NyaySetu is an informational tool, NOT a licensed legal advisor. The diagnostic analysis provided does not constitute legal advice. You must consult a qualified advocate before taking any formal legal action.</p>
+      <button class="modal-btn" onclick="acceptDisclaimer()" id="ui-disclaimerAccept">I Understand & Accept</button>
+    </div>
+  </div>
+
+  <!-- Premium Notice Checkout Modal -->
+  <div class="checkout-modal" id="checkout-modal">
+    <div class="checkout-card">
+      <div class="checkout-header">
+        <span class="checkout-badge">NyaySetu Premium</span>
+        <h3 class="checkout-title" id="ui-checkoutTitle">Secure Payment Checkout</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;" id="ui-checkoutSubtitle">Pay ₹99 to generate your legally structured demand notice.</p>
+      </div>
+
+      <div class="checkout-price">₹99</div>
+
+      <div class="payment-methods">
+        <button class="payment-btn" onclick="simulatePayment('UPI')" id="pay-upi">UPI</button>
+        <button class="payment-btn" onclick="simulatePayment('Card')" id="pay-card">Card</button>
+        <button class="payment-btn" onclick="simulatePayment('NetBanking')" id="pay-net">NetBanking</button>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button class="btn-secondary" style="flex: 1;" onclick="closeCheckout()" id="ui-closeCheckout">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Success Dialog -->
+  <div class="overlay-modal" id="success-modal">
+    <div class="modal-content" style="max-width: 420px; text-align: center;">
+      <div class="success-icon">✓</div>
+      <h3 id="ui-paymentSuccessHeader">Payment Successful!</h3>
+      <p id="ui-paySuccessMsg">Payment Successful! Your notice PDF has been generated.</p>
+      <button class="modal-btn" onclick="closeSuccessModal()" id="ui-successClose">Close</button>
+    </div>
+  </div>
+
+  <!-- App Code Dependencies -->
+  <script src="translations.js"></script>
+  <script src="disputes.js"></script>
+  <script src="lawyers.js"></script>
+  <script src="resources.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
