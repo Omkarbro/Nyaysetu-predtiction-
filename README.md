@@ -37,7 +37,11 @@ nyaysetu/
 │   │   └── services/     # RAG pipeline & vector search logic
 │   ├── scripts/          # Bare Act scrapers & parsers
 │   └── main.py
-└── mobile/               # Flutter / React Native app code
+└── mobile/ 
+
+
+
+# Flutter / React Native app code
   1. POST /start-dispute: Takes category (e.g., "Tenancy - Unreturned Security Deposit") and returns initial dynamic questionnaire steps.
   2. POST /submit-facts: Evaluates user answers against bare act sections using Vector RAG search.
   3. POST /evaluate-fault: Returns a structured JSON output with:
