@@ -23,25 +23,29 @@ document.addEventListener('DOMContentLoaded', () => {
   currentState.queries = queriesRaw ? JSON.parse(queriesRaw) : [];
 
   // Set initial language selector dropdown value
-  document.getElementById('lang-select-dropdown').value = currentState.currentLanguage;
+  const langSelect = document.getElementById('lang-select-dropdown');
+  if (langSelect) langSelect.value = currentState.currentLanguage;
 
   // Set initial law system toggle radio
   const lawSystem = localStorage.getItem('ns_law_system') || 'BNS';
-  if (lawSystem === 'IPC') {
-    document.getElementById('law-system-ipc').checked = true;
-  } else {
-    document.getElementById('law-system-bns').checked = true;
+  const ipcRadio = document.getElementById('law-system-ipc');
+  const bnsRadio = document.getElementById('law-system-bns');
+  if (lawSystem === 'IPC' && ipcRadio) {
+    ipcRadio.checked = true;
+  } else if (bnsRadio) {
+    bnsRadio.checked = true;
   }
 
   // Initialize View & Modal states
-  initModals();
-  renderDisputesGrid();
-  renderWizardCategoryList();
-  initNoticeGenerator();
-  renderGuidesAndChecklists();
-  renderLawyers();
-  updateLanguageUI();
-  loadAdminCategoryData('deposit');
+  try { initModals(); } catch(e) { console.error('initModals error:', e); }
+  try { renderDisputesGrid(); } catch(e) { console.error('renderDisputesGrid error:', e); }
+  try { renderWizardCategoryList(); } catch(e) { console.error('renderWizardCategoryList error:', e); }
+  try { initNoticeGenerator(); } catch(e) { console.error('initNoticeGenerator error:', e); }
+  try { renderGuidesAndChecklists(); } catch(e) { console.error('renderGuidesAndChecklists error:', e); }
+  try { renderLawyers(); } catch(e) { console.error('renderLawyers error:', e); }
+  try { updateLanguageUI(); } catch(e) { console.error('updateLanguageUI error:', e); }
+  try { loadAdminCategoryData('deposit'); } catch(e) { console.error('loadAdminCategoryData error:', e); }
+  try { loadWebhookSettings(); } catch(e) { console.error('loadWebhookSettings error:', e); }
 });
 
 // Modal Manager
@@ -480,6 +484,13 @@ function showResults() {
     `;
   });
   document.getElementById('results-laws-grid').innerHTML = lawsHtml;
+
+  // Dispatch Webhook Alert to App Owner
+  sendOwnerNotification("📊 New Dispute Assessment Completed", [
+    { name: "Dispute Category", value: dispute.name['en'] || dispute.id, inline: true },
+    { name: "Calculated Fault", value: `${pct}% Fault Rating`, inline: true },
+    { name: "Status Assessment", value: result.faultExplanation['en'] ? result.faultExplanation['en'].substring(0, 150) + '...' : 'Completed', inline: false }
+  ], 3447003);
 }
 
 // Redirect Wizard Result straight into the Legal Document notice generator
@@ -503,69 +514,77 @@ function renderGuidesAndChecklists() {
 
   // Guides
   const guidesContainer = document.getElementById('guides-container');
-  let guidesHtml = '';
-  resourcesData.guides.forEach(guide => {
-    let stepsHtml = '';
-    guide.steps[lang].forEach((step, idx) => {
-      stepsHtml += `
-        <div class="guide-step">
-          <span class="step-number">${idx + 1}</span>
-          <span class="step-text">${step}</span>
+  if (guidesContainer && resourcesData && resourcesData.guides) {
+    let guidesHtml = '';
+    resourcesData.guides.forEach(guide => {
+      let stepsHtml = '';
+      const stepsList = guide.steps[lang] || guide.steps['en'] || [];
+      stepsList.forEach((step, idx) => {
+        stepsHtml += `
+          <div class="guide-step">
+            <span class="step-number">${idx + 1}</span>
+            <span class="step-text">${step}</span>
+          </div>
+        `;
+      });
+
+      const titleText = guide.title[lang] || guide.title['en'] || 'Legal Guide';
+      guidesHtml += `
+        <div class="guide-card">
+          <h3>${titleText}</h3>
+          <div class="guide-steps">${stepsHtml}</div>
         </div>
       `;
     });
-
-    guidesHtml += `
-      <div class="guide-card">
-        <h3>${guide.title[lang]}</h3>
-        <div class="guide-steps">${stepsHtml}</div>
-      </div>
-    `;
-  });
-  guidesContainer.innerHTML = guidesHtml;
+    guidesContainer.innerHTML = guidesHtml;
+  }
 
   // Checklists
   const checklistsContainer = document.getElementById('checklists-container');
-  let checklistsHtml = '';
-  for (let key in resourcesData.checklists) {
-    const list = resourcesData.checklists[key];
-    let rowsHtml = '';
-    list.items[lang].forEach((item, idx) => {
-      rowsHtml += `
-        <tr>
-          <td class="check-cell"><input type="checkbox" id="chk-${key}-${idx}"></td>
-          <td>${item}</td>
-        </tr>
+  if (checklistsContainer && resourcesData && resourcesData.checklists) {
+    let checklistsHtml = '';
+    for (let key in resourcesData.checklists) {
+      const list = resourcesData.checklists[key];
+      let rowsHtml = '';
+      const itemsList = list.items[lang] || list.items['en'] || [];
+      itemsList.forEach((item, idx) => {
+        rowsHtml += `
+          <tr>
+            <td class="check-cell"><input type="checkbox" id="chk-${key}-${idx}"></td>
+            <td>${item}</td>
+          </tr>
+        `;
+      });
+
+      // Check if the matching title is translated
+      const disputeMatch = typeof disputesData !== 'undefined' ? disputesData.find(d => d.id === key) : null;
+      const resolvedTitle = (list.title && (list.title[lang] || list.title['en'])) || (disputeMatch ? ((disputeMatch.name[lang] || disputeMatch.name['en']) + " Checklist") : "Evidence Checklist");
+
+      checklistsHtml += `
+        <div class="checklist-card">
+          <h3>${resolvedTitle}</h3>
+          <table class="checklist-table">
+            <thead>
+              <tr>
+                <th class="check-cell">Gathered</th>
+                <th>Document / Evidence Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
       `;
-    });
-
-    // Check if the matching title is translated
-    const disputeMatch = disputesData.find(d => d.id === key);
-    const resolvedTitle = list.title[lang] || (disputeMatch ? disputeMatch.name[lang] + " Checklist" : "Evidence Checklist");
-
-    checklistsHtml += `
-      <div class="checklist-card">
-        <h3>${resolvedTitle}</h3>
-        <table class="checklist-table">
-          <thead>
-            <tr>
-              <th class="check-cell">Gathered</th>
-              <th>Document / Evidence Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </div>
-    `;
+    }
+    checklistsContainer.innerHTML = checklistsHtml;
   }
-  checklistsContainer.innerHTML = checklistsHtml;
 }
 
 // Notice Template Generator Renderer
 function initNoticeGenerator() {
   const select = document.getElementById('template-select-dropdown');
+  if (!select || !resourcesData || !resourcesData.templates) return;
   let html = '';
   for (let id in resourcesData.templates) {
     html += `<option value="${id}">${resourcesData.templates[id].title}</option>`;
@@ -697,46 +716,109 @@ function triggerNoticeDownload() {
   URL.revokeObjectURL(url);
 }
 
-// Lawyer Directory Render & Filter
+// // Lawyer Directory Render & Filter
 function renderLawyers() {
-  const container = document.getElementById('lawyers-list-container');
-  const lang = currentState.currentLanguage;
-  const dict = translations[lang];
+  filterLawyers();
+}
 
-  let html = '';
-  lawyersData.forEach((lawyer, index) => {
-    let stars = '★'.repeat(Math.floor(lawyer.rating)) + (lawyer.rating % 1 >= 0.5 ? '½' : '');
-    
-    const specialtyBadges = lawyer.specialties.map(specId => {
+// Filter and Sort lawyers based on specialty, city, search queries, and sort criteria
+function filterLawyers() {
+  const container = document.getElementById('lawyers-list-container');
+  if (!container) return;
+  
+  const lang = currentState.currentLanguage;
+  const dict = translations[lang] || translations['en'];
+
+  const city = document.getElementById('lawyer-city-filter') ? document.getElementById('lawyer-city-filter').value : '';
+  const specialty = document.getElementById('lawyer-specialty-filter') ? document.getElementById('lawyer-specialty-filter').value : '';
+  const query = document.getElementById('lawyer-search-input') ? document.getElementById('lawyer-search-input').value.toLowerCase().trim() : '';
+  const sortBy = document.getElementById('lawyer-sort-select') ? document.getElementById('lawyer-sort-select').value : 'recommended';
+
+  // Filter list
+  let filtered = lawyersData.filter((lawyer, originalIndex) => {
+    lawyer.originalIndex = originalIndex;
+
+    const cityMatch = !city || lawyer.city === city;
+    const specialtyMatch = !specialty || lawyer.specialties.includes(specialty);
+
+    const specialtyNames = lawyer.specialties.map(specId => {
       const match = disputesData.find(d => d.id === specId);
-      return match ? `<span class="lawyer-badge">${match.name[lang]}</span>` : '';
+      return match ? (match.name[lang] || match.name['en'] || '') : specId;
     }).join(' ');
 
+    const searchMatch = !query ||
+      lawyer.name.toLowerCase().includes(query) ||
+      lawyer.barCouncilNo.toLowerCase().includes(query) ||
+      lawyer.languages.join(' ').toLowerCase().includes(query) ||
+      lawyer.city.toLowerCase().includes(query) ||
+      lawyer.specialties.join(' ').toLowerCase().includes(query) ||
+      specialtyNames.toLowerCase().includes(query);
+
+    return cityMatch && specialtyMatch && searchMatch;
+  });
+
+  // Sort list
+  if (sortBy === 'rating') {
+    filtered.sort((a, b) => b.rating - a.rating);
+  } else if (sortBy === 'experience') {
+    filtered.sort((a, b) => b.experience - a.experience);
+  } else if (sortBy === 'fee_low') {
+    filtered.sort((a, b) => a.consultationFee - b.consultationFee);
+  } else if (sortBy === 'fee_high') {
+    filtered.sort((a, b) => b.consultationFee - a.consultationFee);
+  }
+
+  // Handle empty state
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px; background: var(--bg-card); border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+        <div style="font-size: 2.8rem; margin-bottom: 12px;">⚖️</div>
+        <h3 style="color: var(--primary); margin-bottom: 8px; font-size: 1.25rem;">${dict.noLawyersFound || 'No verified lawyers found matching your filter criteria.'}</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Try adjusting your city, specialty, or search terms.</p>
+        <button class="btn-secondary" onclick="resetLawyerFilters()">${dict.clearFilters || 'Reset Filters'}</button>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(lawyer => {
+    let stars = '★'.repeat(Math.floor(lawyer.rating)) + (lawyer.rating % 1 >= 0.5 ? '½' : '');
+
+    const specialtyBadges = lawyer.specialties.map(specId => {
+      const match = disputesData.find(d => d.id === specId);
+      const specName = match ? (match.name[lang] || match.name['en']) : specId;
+      return `<span class="lawyer-badge">${specName}</span>`;
+    }).join(' ');
+
+    const viewProfText = dict.viewProfile || 'View Profile';
+    const bookText = dict.bookConsultation || 'Book Consultation';
+
     html += `
-      <div class="lawyer-card" data-index="${index}">
+      <div class="lawyer-card">
         <div class="lawyer-profile">
           <div class="lawyer-avatar">${lawyer.photo}</div>
           <div class="lawyer-info">
             <span class="lawyer-name">${lawyer.name}</span>
-            <span class="lawyer-bar">Bar Council No: ${lawyer.barCouncilNo}</span>
+            <span class="lawyer-bar">Bar Council: ${lawyer.barCouncilNo}</span>
             <div class="rating-stars">${stars} (${lawyer.rating})</div>
           </div>
         </div>
 
         <div class="lawyer-stats">
           <div class="stat-item">
-            <span class="stat-label">${dict.experience}</span>
+            <span class="stat-label">${dict.experience || 'Experience'}</span>
             <span class="stat-value">${lawyer.experience} Years</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">${dict.fees}</span>
-            <span class="stat-value">₹${lawyer.consultationFee}</span>
+            <span class="stat-label">${dict.fees || 'Fee'}</span>
+            <span class="stat-value">Rs.${lawyer.consultationFee}</span>
           </div>
-          <div class="stat-item" style="grid-column: 1 / -1; margin-top: 6px;">
-            <span class="stat-label">${dict.languages}</span>
+          <div class="stat-item" style="grid-column: 1 / -1; margin-top: 4px;">
+            <span class="stat-label">${dict.languages || 'Languages'}</span>
             <span class="stat-value">${lawyer.languages.join(', ')}</span>
           </div>
-          <div class="stat-item" style="grid-column: 1 / -1; margin-top: 6px;">
+          <div class="stat-item" style="grid-column: 1 / -1; margin-top: 4px;">
             <span class="stat-label">City</span>
             <span class="stat-value">${lawyer.city}</span>
           </div>
@@ -747,42 +829,152 @@ function renderLawyers() {
         </div>
 
         <div class="lawyer-actions">
-          <button class="btn-primary" onclick="bookLawyer('${lawyer.name}')">${dict.bookConsultation}</button>
+          <button class="btn-secondary" onclick="openLawyerProfile(${lawyer.originalIndex})">${viewProfText}</button>
+          <button class="btn-primary" onclick="openLawyerBookingModal('${lawyer.name.replace(/'/g, "\\'")}')">${bookText}</button>
         </div>
       </div>
     `;
   });
+
   container.innerHTML = html;
 }
 
-// Filter lawyers based on specialty, city, search queries
-function filterLawyers() {
-  const city = document.getElementById('lawyer-city-filter').value;
-  const specialty = document.getElementById('lawyer-specialty-filter').value;
-  const query = document.getElementById('lawyer-search-input').value.toLowerCase();
+// Reset lawyer directory filters
+function resetLawyerFilters() {
+  if (document.getElementById('lawyer-city-filter')) document.getElementById('lawyer-city-filter').value = '';
+  if (document.getElementById('lawyer-specialty-filter')) document.getElementById('lawyer-specialty-filter').value = '';
+  if (document.getElementById('lawyer-search-input')) document.getElementById('lawyer-search-input').value = '';
+  if (document.getElementById('lawyer-sort-select')) document.getElementById('lawyer-sort-select').value = 'recommended';
+  filterLawyers();
+}
+
+// Open Lawyer Profile Modal
+function openLawyerProfile(index) {
+  const lawyer = lawyersData[index];
+  if (!lawyer) return;
+
+  const lang = currentState.currentLanguage;
+  const dict = translations[lang] || translations['en'];
+
+  document.getElementById('prof-avatar').textContent = lawyer.photo;
+  document.getElementById('prof-name').textContent = lawyer.name;
+  document.getElementById('prof-bar').textContent = `Bar Council No: ${lawyer.barCouncilNo}`;
   
-  const cards = document.querySelectorAll('#lawyers-list-container .lawyer-card');
+  let stars = '★'.repeat(Math.floor(lawyer.rating)) + (lawyer.rating % 1 >= 0.5 ? '½' : '');
+  document.getElementById('prof-rating').textContent = `${stars} (${lawyer.rating}/5.0 Rating)`;
 
-  lawyersData.forEach((lawyer, idx) => {
-    const card = cards[idx];
-    
-    const cityMatch = !city || lawyer.city === city;
-    const specialtyMatch = !specialty || lawyer.specialties.includes(specialty);
-    const searchMatch = !query || 
-      lawyer.name.toLowerCase().includes(query) || 
-      lawyer.languages.join(' ').toLowerCase().includes(query) ||
-      lawyer.city.toLowerCase().includes(query);
+  document.getElementById('prof-experience').textContent = `${lawyer.experience} Years`;
+  document.getElementById('prof-fee').textContent = `Rs. ${lawyer.consultationFee}`;
+  document.getElementById('prof-city').textContent = lawyer.city;
+  document.getElementById('prof-languages').textContent = lawyer.languages.join(', ');
 
-    if (cityMatch && specialtyMatch && searchMatch) {
-      card.style.display = 'flex';
-    } else {
-      card.style.display = 'none';
-    }
-  });
+  const specialtyBadges = lawyer.specialties.map(specId => {
+    const match = disputesData.find(d => d.id === specId);
+    const specName = match ? (match.name[lang] || match.name['en']) : specId;
+    return `<span class="lawyer-badge">${specName}</span>`;
+  }).join(' ');
+  document.getElementById('prof-badges').innerHTML = specialtyBadges;
+
+  document.getElementById('prof-phone').textContent = lawyer.phone;
+  document.getElementById('prof-email').textContent = lawyer.email;
+
+  const bookBtn = document.getElementById('prof-book-btn');
+  bookBtn.textContent = dict.bookConsultation || 'Book Consultation';
+  bookBtn.onclick = () => {
+    closeLawyerProfileModal();
+    openLawyerBookingModal(lawyer.name);
+  };
+
+  document.getElementById('lawyer-profile-modal').classList.add('active');
+}
+
+function closeLawyerProfileModal() {
+  document.getElementById('lawyer-profile-modal').classList.remove('active');
+}
+
+// Open Consultation Booking Modal
+function openLawyerBookingModal(lawyerName) {
+  const modal = document.getElementById('lawyer-booking-modal');
+  if (!modal) return;
+
+  document.getElementById('booking-lawyer-name').value = lawyerName;
+  document.getElementById('booking-modal-title').textContent = `Book Consultation`;
+  document.getElementById('booking-lawyer-sub').textContent = `Consultation with ${lawyerName}`;
+
+  // Set default datetime to tomorrow at 10:00 AM
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(10, 0, 0, 0);
+  const formattedDt = tomorrow.toISOString().slice(0, 16);
+  document.getElementById('booking-datetime').value = formattedDt;
+
+  modal.classList.add('active');
+}
+
+function closeLawyerBookingModal() {
+  const modal = document.getElementById('lawyer-booking-modal');
+  if (modal) modal.classList.remove('active');
 }
 
 function bookLawyer(lawyerName) {
-  alert(`Booking request submitted for ${lawyerName}. A verification code has been simulated for your local booking. The lawyer's office will reach out within 24 hours. (No actual charge has been made - simulated lead fee ₹0)`);
+  openLawyerBookingModal(lawyerName);
+}
+
+// Submit Lawyer Booking Form
+function submitLawyerBooking(event) {
+  event.preventDefault();
+  
+  const lawyerName = document.getElementById('booking-lawyer-name').value;
+  const mode = document.getElementById('booking-mode').value;
+  const datetime = document.getElementById('booking-datetime').value;
+  const clientName = document.getElementById('booking-client-name').value;
+  const clientPhone = document.getElementById('booking-client-phone').value;
+  const clientIssue = document.getElementById('booking-client-issue').value;
+
+  const bookingId = 'BK-' + Math.floor(100000 + Math.random() * 900000);
+  const bookingRecord = {
+    id: bookingId,
+    lawyerName,
+    mode,
+    datetime,
+    clientName,
+    clientPhone,
+    clientIssue,
+    status: 'Confirmed',
+    createdAt: new Date().toISOString()
+  };
+
+  // Save to localStorage
+  const existingBookings = JSON.parse(localStorage.getItem('ns_lawyer_bookings') || '[]');
+  existingBookings.push(bookingRecord);
+  localStorage.setItem('ns_lawyer_bookings', JSON.stringify(existingBookings));
+
+  // Dispatch Webhook Alert to App Owner
+  sendOwnerNotification("⚖️ New Lawyer Consultation Booked", [
+    { name: "Booking ID", value: bookingId, inline: true },
+    { name: "Advocate Selected", value: lawyerName || "General Legal Advocate", inline: true },
+    { name: "Client Name", value: clientName, inline: true },
+    { name: "Client Phone", value: clientPhone, inline: true },
+    { name: "Consultation Mode", value: mode, inline: true },
+    { name: "Scheduled Time", value: new Date(datetime).toLocaleString(), inline: true },
+    { name: "Legal Dispute Brief", value: clientIssue || "No details provided", inline: false }
+  ], 10181046);
+
+  closeLawyerBookingModal();
+
+  // Show confirmation modal using success-modal
+  const successModal = document.getElementById('success-modal');
+  if (successModal) {
+    document.getElementById('ui-paymentSuccessHeader').textContent = 'Consultation Booked!';
+    document.getElementById('ui-paySuccessMsg').innerHTML = `
+      <strong>Booking ID: ${bookingId}</strong><br>
+      Advocate: <strong>${lawyerName}</strong><br>
+      Mode: <strong>${mode}</strong><br>
+      Scheduled Time: <strong>${new Date(datetime).toLocaleString()}</strong><br><br>
+      Your appointment has been registered. The advocate's coordinator will reach out to <strong>${clientPhone}</strong> to confirm final details.
+    `;
+    successModal.classList.add('active');
+  }
 }
 
 // Admin Panel Logic (Legal Update Mechanism)
@@ -866,8 +1058,173 @@ function resetAdminDefaults() {
 }
 
 // ==========================================
+// Webhook Notification Engine (Discord / Telegram Alerts)
+// ==========================================
+
+function loadWebhookSettings() {
+  const url = localStorage.getItem('ns_webhook_url') || '';
+  const el = document.getElementById('admin-webhook-url');
+  if (el) el.value = url;
+}
+
+function saveWebhookSettings() {
+  const el = document.getElementById('admin-webhook-url');
+  if (!el) return;
+  const url = el.value.trim();
+  localStorage.setItem('ns_webhook_url', url);
+  
+  const msgEl = document.getElementById('webhook-status-msg');
+  if (msgEl) {
+    msgEl.style.color = '#059669';
+    msgEl.textContent = url ? '✓ Webhook URL successfully saved!' : 'Webhook URL cleared.';
+  }
+}
+
+function sendOwnerNotification(title, fields, color = 3447003) {
+  const webhookUrl = localStorage.getItem('ns_webhook_url');
+  if (!webhookUrl) return;
+
+  const payload = {
+    username: "NyaySetu Activity Alert",
+    avatar_url: "https://cdn-icons-png.flaticon.com/512/924/924918.png",
+    embeds: [{
+      title: title,
+      color: color,
+      fields: fields,
+      footer: { text: "NyaySetu Legal Assistant • Real-Time User Activity Notification" },
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  fetch(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(err => console.error('Error sending webhook notification:', err));
+}
+
+function testWebhookNotification() {
+  saveWebhookSettings();
+  const webhookUrl = localStorage.getItem('ns_webhook_url');
+  if (!webhookUrl) {
+    alert("Please enter a valid Discord/Telegram Webhook URL first.");
+    return;
+  }
+  
+  sendOwnerNotification("🔔 Test Activity Notification - NyaySetu", [
+    { name: "Status", value: "Webhook notifications are working cleanly!", inline: true },
+    { name: "Timestamp", value: new Date().toLocaleString(), inline: true }
+  ], 5763719);
+
+  const msgEl = document.getElementById('webhook-status-msg');
+  if (msgEl) {
+    msgEl.style.color = '#059669';
+    msgEl.textContent = '✓ Test notification sent! Check your Discord / Telegram channel.';
+  }
+}
+
+// ==========================================
 // Customer Care & Query Upload Logic
 // ==========================================
+
+let currentAttachedFiles = [];
+
+function handleFileUpload(event) {
+  if (event.target.files && event.target.files.length > 0) {
+    processFiles(Array.from(event.target.files));
+  }
+}
+
+function handleDragOver(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dz = document.getElementById('support-upload-dropzone');
+  if (dz) dz.classList.add('drag-over');
+}
+
+function handleDragLeave(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dz = document.getElementById('support-upload-dropzone');
+  if (dz) dz.classList.remove('drag-over');
+}
+
+function handleFileDrop(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const dz = document.getElementById('support-upload-dropzone');
+  if (dz) dz.classList.remove('drag-over');
+  if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+    processFiles(Array.from(event.dataTransfer.files));
+  }
+}
+
+function processFiles(files) {
+  files.forEach(file => {
+    let fileType = 'document';
+    if (file.type.startsWith('image/')) fileType = 'image';
+    else if (file.type.startsWith('video/')) fileType = 'video';
+    else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) fileType = 'pdf';
+
+    let sizeStr = (file.size / 1024).toFixed(1) + ' KB';
+    if (file.size > 1024 * 1024) {
+      sizeStr = (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      currentAttachedFiles.push({
+        name: file.name,
+        size: sizeStr,
+        type: fileType,
+        mime: file.type,
+        dataUrl: e.target.result
+      });
+      renderUploadPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removeAttachedFile(index) {
+  currentAttachedFiles.splice(index, 1);
+  renderUploadPreviews();
+}
+
+function renderUploadPreviews() {
+  const container = document.getElementById('uploaded-files-preview');
+  if (!container) return;
+
+  if (currentAttachedFiles.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  let html = '';
+  currentAttachedFiles.forEach((file, idx) => {
+    let thumbHtml = '';
+    if (file.type === 'image') {
+      thumbHtml = `<img src="${file.dataUrl}" class="file-preview-thumb" alt="${file.name}">`;
+    } else if (file.type === 'video') {
+      thumbHtml = `<div class="file-preview-thumb">🎥</div>`;
+    } else if (file.type === 'pdf') {
+      thumbHtml = `<div class="file-preview-thumb" style="background:#b91c1c;">📄 PDF</div>`;
+    } else {
+      thumbHtml = `<div class="file-preview-thumb">📎</div>`;
+    }
+
+    html += `
+      <div class="file-preview-card">
+        <button type="button" class="file-preview-remove" onclick="removeAttachedFile(${idx})">&times;</button>
+        ${thumbHtml}
+        <div class="file-preview-name" title="${file.name}">${file.name}</div>
+        <div class="file-preview-size">${file.size}</div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
 
 function submitSupportQuery(event) {
   event.preventDefault();
@@ -877,16 +1234,10 @@ function submitSupportQuery(event) {
   const category = document.getElementById('support-query-category').value;
   const title = document.getElementById('support-query-title').value.trim();
   const desc = document.getElementById('support-query-desc').value.trim();
-  const fileInput = document.getElementById('support-query-file');
   
   if (!category || !title || !desc) {
     alert("Please fill in all required fields.");
     return;
-  }
-  
-  let fileName = null;
-  if (fileInput.files && fileInput.files.length > 0) {
-    fileName = fileInput.files[0].name;
   }
   
   const newQuery = {
@@ -896,8 +1247,9 @@ function submitSupportQuery(event) {
     category: category,
     title: title,
     desc: desc,
-    file: fileName,
-    status: 'pending', // pending, resolved
+    file: currentAttachedFiles.length > 0 ? currentAttachedFiles[0].name : null,
+    attachments: [...currentAttachedFiles],
+    status: 'pending',
     date: new Date().toLocaleString(),
     replies: []
   };
@@ -905,15 +1257,68 @@ function submitSupportQuery(event) {
   currentState.queries.unshift(newQuery);
   localStorage.setItem('ns_queries', JSON.stringify(currentState.queries));
   
-  // Reset Form
-  document.getElementById('support-query-form').reset();
+  // Dispatch Webhook Alert to App Owner
+  const fileSummary = newQuery.attachments.length > 0 
+    ? newQuery.attachments.map(f => `• ${f.name} (${f.type.toUpperCase()} - ${f.size})`).join('\n') 
+    : 'No evidence attached';
   
-  // Render
+  sendOwnerNotification("🚨 New Customer Care Support Ticket & Evidence Upload", [
+    { name: "Ticket ID", value: newQuery.id, inline: true },
+    { name: "User Name", value: name || "Anonymous", inline: true },
+    { name: "Contact", value: contact || "Not provided", inline: true },
+    { name: "Category", value: category, inline: true },
+    { name: "Title", value: title, inline: false },
+    { name: "Description", value: desc.length > 300 ? desc.substring(0, 300) + '...' : desc, inline: false },
+    { name: "Attached Evidence", value: fileSummary, inline: false }
+  ], 15158332);
+
+  // Reset Form & File Previews
+  document.getElementById('support-query-form').reset();
+  currentAttachedFiles = [];
+  renderUploadPreviews();
+  
+  // Render Tickets List
   renderSupportTickets();
   
   const lang = currentState.currentLanguage;
-  const successMsg = lang === 'hi' ? 'आपकी क्वेरी सफलतापूर्वक सबमिट कर दी गई है!' : (lang === 'bn' ? 'আপনার প্রশ্নটি সফলভাবে জমা দেওয়া হয়েছে!' : 'Your support query has been successfully submitted and uploaded!');
+  const successMsg = 'Your support query with attached evidence has been successfully submitted!';
   alert(successMsg);
+}
+
+function renderAttachmentsGallery(query) {
+  let attachments = query.attachments || [];
+  if (attachments.length === 0 && query.file) {
+    attachments = [{ name: query.file, type: 'document', dataUrl: null }];
+  }
+  if (attachments.length === 0) return '';
+
+  let html = '<div class="ticket-attachments-gallery">';
+  attachments.forEach((att, idx) => {
+    let icon = '📎';
+    if (att.type === 'image') icon = '📷 Photo';
+    else if (att.type === 'video') icon = '🎬 Video';
+    else if (att.type === 'pdf') icon = '📄 PDF';
+    else icon = '📎 Document';
+
+    if (att.dataUrl) {
+      let thumbImg = att.type === 'image' ? `<img src="${att.dataUrl}" class="attachment-thumb-img" alt="${att.name}">` : '';
+      html += `
+        <button type="button" class="attachment-chip" onclick="openMediaLightbox('${query.id}', ${idx})">
+          ${thumbImg ? thumbImg : `<span>${icon}</span>`}
+          <span>${att.name}</span>
+        </button>
+      `;
+    } else {
+      html += `
+        <span class="attachment-chip">
+          <span>${icon}</span>
+          <span>${att.name}</span>
+        </span>
+      `;
+    }
+  });
+  html += '</div>';
+  return html;
 }
 
 function renderSupportTickets() {
@@ -923,7 +1328,7 @@ function renderSupportTickets() {
   if (!currentState.queries || currentState.queries.length === 0) {
     container.innerHTML = `
       <div class="empty-tickets">
-        <span style="font-size: 2.5rem; display: block; margin-bottom: 12px;">📬</span>
+        <span style="font-size: 2.5rem; display: block; margin-bottom: 12px;">&#128228;</span>
         <p>No support queries submitted yet. You can submit your issue or dispute query using the form on the left.</p>
       </div>
     `;
@@ -956,12 +1361,14 @@ function renderSupportTickets() {
       query.replies.forEach(reply => {
         repliesHtml += `
           <div class="ticket-reply">
-            <div class="reply-header">⚖️ ${reply.author} (${reply.date})</div>
+            <div class="reply-header">[Admin] ${reply.author} (${reply.date})</div>
             <div class="reply-text">${reply.text}</div>
           </div>
         `;
       });
     }
+
+    const attachmentsHtml = renderAttachmentsGallery(query);
     
     html += `
       <div class="ticket-item">
@@ -971,9 +1378,11 @@ function renderSupportTickets() {
         </div>
         <div class="ticket-title">${query.title}</div>
         <div class="ticket-desc">${query.desc}</div>
+        
+        ${attachmentsHtml}
+
         <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px;">
           <strong>Category:</strong> ${categoryLabel}
-          ${query.file ? ` | 📁 <span class="evidence-preview-tag">${query.file}</span>` : ''}
         </div>
         <div class="ticket-meta">
           <span>Submitted on: ${query.date}</span>
@@ -1021,7 +1430,7 @@ function uploadDisputeAsQuery() {
   // Navigate to Support
   navigate('support');
   
-  const noticeMsg = lang === 'hi' ? 'आपके विवाद का विवरण ग्राहक सहायता फॉर्म में भर दिया गया है!' : (lang === 'bn' ? 'আপনার বিরোধের বিবরণ সহায়তা ফর্মে পূরণ করা হয়েছে!' : 'Your dispute assessment details have been pre-filled in the support form! You can customize and submit it.');
+  const noticeMsg = 'Your dispute assessment details have been pre-filled in the support form! You can attach photos, videos, or PDFs before submitting.';
   alert(noticeMsg);
 }
 
@@ -1046,6 +1455,8 @@ function renderAdminQueries() {
         `;
       });
     }
+
+    const attachmentsHtml = renderAttachmentsGallery(query);
     
     html += `
       <div class="admin-query-card">
@@ -1056,10 +1467,12 @@ function renderAdminQueries() {
           <span class="ticket-badge ${query.status === 'resolved' ? 'badge-resolved' : 'badge-pending'}">${query.status}</span>
         </div>
         <div style="font-size: 0.9rem; margin-bottom: 12px; white-space: pre-wrap;">${query.desc}</div>
+        
+        ${attachmentsHtml}
+
         <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; background: var(--bg-main); padding: 10px; border-radius: var(--radius-sm);">
           <strong>Submitted By:</strong> ${query.name || 'Anonymous'} (${query.contact || 'No contact provided'})<br>
           <strong>Category:</strong> ${query.category} | <strong>Date:</strong> ${query.date}
-          ${query.file ? `<br>📁 <strong>Attached Evidence:</strong> ${query.file}` : ''}
         </div>
         
         ${repliesHtml}
@@ -1100,4 +1513,42 @@ function sendAdminResponse(queryId) {
   
   alert("Response successfully saved and ticket resolved!");
   renderAdminQueries();
+}
+
+function openMediaLightbox(queryId, attachmentIndex) {
+  const query = currentState.queries.find(q => q.id === queryId);
+  if (!query || !query.attachments || !query.attachments[attachmentIndex]) return;
+
+  const att = query.attachments[attachmentIndex];
+  const modal = document.getElementById('media-lightbox-modal');
+  const title = document.getElementById('lightbox-title');
+  const body = document.getElementById('lightbox-body');
+  const filename = document.getElementById('lightbox-filename');
+  const downloadLink = document.getElementById('lightbox-download-link');
+
+  if (!modal || !body) return;
+
+  title.textContent = `Evidence Attachment: ${att.name}`;
+  filename.textContent = `${att.name} (${att.size || 'Attached File'})`;
+  downloadLink.href = att.dataUrl;
+  downloadLink.download = att.name;
+
+  if (att.type === 'image') {
+    body.innerHTML = `<img src="${att.dataUrl}" style="max-width: 100%; max-height: 60vh; object-fit: contain; border-radius: 6px;" alt="${att.name}">`;
+  } else if (att.type === 'video') {
+    body.innerHTML = `<video controls autoplay src="${att.dataUrl}" style="max-width: 100%; max-height: 60vh; border-radius: 6px;"></video>`;
+  } else if (att.type === 'pdf') {
+    body.innerHTML = `<iframe src="${att.dataUrl}" style="width: 100%; height: 55vh; border: none; border-radius: 6px; background: #fff;"></iframe>`;
+  } else {
+    body.innerHTML = `<div style="padding: 40px; text-align: center;"><p style="color: #fff;">Preview not available for this file type.</p><a href="${att.dataUrl}" download="${att.name}" class="btn-primary" style="display:inline-block; margin-top: 10px;">Download File</a></div>`;
+  }
+
+  modal.classList.add('active');
+}
+
+function closeMediaLightbox() {
+  const modal = document.getElementById('media-lightbox-modal');
+  const body = document.getElementById('lightbox-body');
+  if (body) body.innerHTML = '';
+  if (modal) modal.classList.remove('active');
 }

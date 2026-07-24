@@ -10,7 +10,7 @@ const lawyersData = [
     phone: "+91 98110 12345",
     email: "rajesh.sharma@delhibar.org",
     barCouncilNo: "D/1045/2011",
-    photo: "👤"
+    photo: "RKS"
   },
   {
     name: "Adv. Meera Ananthakrishnan",
@@ -23,7 +23,7 @@ const lawyersData = [
     phone: "+91 94440 98765",
     email: "meera.a@karbar.org",
     barCouncilNo: "KAR/542/2016",
-    photo: "👤"
+    photo: "MA"
   },
   {
     name: "Adv. Sanjay Deshmukh",
@@ -36,7 +36,7 @@ const lawyersData = [
     phone: "+91 92230 45678",
     email: "sanjay.deshmukh@mahbar.org",
     barCouncilNo: "MAH/2034/2014",
-    photo: "👤"
+    photo: "SD"
   },
   {
     name: "Adv. Anirban Banerjee",
@@ -49,7 +49,7 @@ const lawyersData = [
     phone: "+91 98300 24680",
     email: "anirban.banerjee@wbbar.org",
     barCouncilNo: "WB/891/2018",
-    photo: "👤"
+    photo: "AB"
   },
   {
     name: "Adv. K. Srinivasa Rao",
@@ -62,7 +62,7 @@ const lawyersData = [
     phone: "+91 99890 13579",
     email: "srinivasa.rao@karbar.org",
     barCouncilNo: "KAR/102/2008",
-    photo: "👤"
+    photo: "KSR"
   },
   {
     name: "Adv. Priyadarshini Ramaswamy",
@@ -75,7 +75,7 @@ const lawyersData = [
     phone: "+91 94450 35791",
     email: "priya.r@tnbar.org",
     barCouncilNo: "TN/1546/2017",
-    photo: "👤"
+    photo: "PR"
   },
   {
     name: "Adv. Amit Verma",
@@ -88,7 +88,7 @@ const lawyersData = [
     phone: "+91 98990 75319",
     email: "amit.verma@delhibar.org",
     barCouncilNo: "D/3412/2020",
-    photo: "👤"
+    photo: "AV"
   },
   {
     name: "Adv. Sunita Bhosle",
@@ -101,6 +101,6 @@ const lawyersData = [
     phone: "+91 98200 12345",
     email: "sunita.bhosle@mahbar.org",
     barCouncilNo: "MAH/1544/2015",
-    photo: "👤"
+    photo: "SB"
   }
 ];

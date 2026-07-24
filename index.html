@@ -12,7 +12,7 @@
   <!-- Persistent Safety Disclaimer Banner -->
   <div class="safety-banner">
     <div class="container">
-      <span><strong>⚠️ Disclaimer:</strong> NyaySetu is an informational tool, NOT a licensed legal advisor. This does not constitute legal advice.</span>
+      <span><strong>Disclaimer:</strong> NyaySetu is an informational tool, NOT a licensed legal advisor. This does not constitute legal advice.</span>
     </div>
   </div>
 
@@ -20,7 +20,7 @@
   <header>
     <div class="container">
       <a href="#" class="brand" onclick="navigate('home'); return false;" id="nav-brand-logo">
-        <div class="brand-logo">⚖️</div>
+        <div class="brand-logo">NS</div>
         <div class="brand-text">
           <span class="brand-name" id="ui-appName">NyaySetu</span>
           <span class="brand-sub" id="ui-tagline">Bridge to Justice</span>
@@ -38,12 +38,12 @@
         
         <select class="lang-selector" onchange="changeLanguage(this.value)" id="lang-select-dropdown">
           <option value="en">English</option>
-          <option value="hi">हिंदी (Hindi)</option>
-          <option value="bn">বাংলা (Bengali)</option>
-          <option value="te">తెలుగు (Telugu)</option>
-          <option value="mr">मराठी (Marathi)</option>
-          <option value="ta">தமிழ் (Tamil)</option>
-          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="hi">Hindi</option>
+          <option value="bn">Bengali</option>
+          <option value="te">Telugu</option>
+          <option value="mr">Marathi</option>
+          <option value="ta">Tamil</option>
+          <option value="kn">Kannada</option>
         </select>
       </nav>
     </div>
@@ -64,7 +64,7 @@
       </div>
 
       <div class="search-box">
-        <i class="search-icon">🔍</i>
+        <i class="search-icon">&#128269;</i>
         <input type="text" id="dispute-search-input" onkeyup="filterHomeDisputes()" placeholder="Search disputes, laws or guides...">
       </div>
 
@@ -189,7 +189,7 @@
             <!-- Rendered dynamically by app.js -->
           </div>
           <div class="form-group" style="margin-top: 24px;">
-            <button class="btn-primary" style="width: 100%;" onclick="openCheckout()" id="ui-payToDownload">Pay ₹99 to Download Notice</button>
+            <button class="btn-primary" style="width: 100%;" onclick="openCheckout()" id="ui-payToDownload">Pay Rs.99 to Download Notice</button>
           </div>
         </div>
 
@@ -222,11 +222,18 @@
             <option value="consumer">Consumer Court</option>
             <option value="eviction">Tenant Eviction</option>
           </select>
+          <select class="filter-select" id="lawyer-sort-select" onchange="filterLawyers()">
+            <option value="recommended" id="ui-sortRecommended">Sort: Recommended</option>
+            <option value="rating" id="ui-sortRating">Rating (Highest)</option>
+            <option value="experience" id="ui-sortExp">Experience (Most)</option>
+            <option value="fee_low" id="ui-sortFeeLow">Fee (Low to High)</option>
+            <option value="fee_high" id="ui-sortFeeHigh">Fee (High to Low)</option>
+          </select>
         </div>
       </div>
 
       <div class="search-box" style="max-width: 100%; margin-bottom: 40px;">
-        <i class="search-icon">🔍</i>
+        <i class="search-icon">&#128269;</i>
         <input type="text" id="lawyer-search-input" onkeyup="filterLawyers()" placeholder="Search lawyers by name or specialty...">
       </div>
 
@@ -250,16 +257,16 @@
             <p>Our dedicated legal assistants and support staff are here to help you navigate your queries.</p>
             <div class="contact-details">
               <div class="contact-item">
-                <span>📞</span>
+                <span>Phone:</span>
                 <strong id="ui-supportPhone">+91 1800-555-NYAY (6929)</strong>
               </div>
               <div class="contact-item">
-                <span>✉️</span>
+                <span>Email:</span>
                 <span id="ui-supportEmail">support@nyaysetu.gov.in</span>
               </div>
               <div class="contact-item">
-                <span>🕒</span>
-                <span id="ui-supportHours">Hours: 9 AM - 6 PM (Mon-Sat)</span>
+                <span>Hours:</span>
+                <span id="ui-supportHours">9 AM - 6 PM (Mon-Sat)</span>
               </div>
             </div>
           </div>
@@ -301,8 +308,14 @@
               </div>
 
               <div class="form-group">
-                <label for="support-query-file">Upload Evidence / Documents (Optional)</label>
-                <input type="file" id="support-query-file" style="width: 100%; padding: 10px 0; font-family: var(--font-sans);">
+                <label id="ui-uploadEvidenceLabel" style="font-weight: 600; display: block; margin-bottom: 8px;">Upload Evidence (Photos, Videos or PDF Documents)</label>
+                <div class="upload-dropzone" id="support-upload-dropzone" onclick="document.getElementById('support-query-file').click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)">
+                  <div class="upload-icon">📁</div>
+                  <div class="upload-title"><strong>Click to upload</strong> or drag & drop files here</div>
+                  <div class="upload-hint">Supported: Photos (JPG, PNG, WEBP), Videos (MP4, WEBM), PDFs</div>
+                  <input type="file" id="support-query-file" multiple accept="image/jpeg,image/jpg,image/png,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime" onchange="handleFileUpload(event)" style="display: none;">
+                </div>
+                <div class="file-preview-grid" id="uploaded-files-preview"></div>
               </div>
 
               <button type="submit" class="btn-primary" style="width: 100%;" id="ui-submitQueryBtn">Submit & Upload Query</button>
@@ -329,6 +342,20 @@
 
       <div style="background: var(--bg-card); border-radius: var(--radius-md); padding: 32px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); max-width: 700px; margin: 0 auto;">
         
+        <!-- Real-Time Activity Webhook Notification Control -->
+        <div class="form-group" style="background: hsl(var(--primary-hue), 25%, 97%); padding: 20px; border-radius: var(--radius-sm); border: 1px solid var(--primary-light); margin-bottom: 24px;">
+          <h3 style="font-size: 1.1rem; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+            <span>🔔</span> Real-Time Owner Notifications (Discord / Telegram Webhook)
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Paste your Discord or Telegram Webhook URL below to receive instant activity alerts when users upload evidence (photos/videos/PDFs), complete dispute assessments, or book consultations.</p>
+          <div style="display: flex; gap: 10px;">
+            <input type="url" id="admin-webhook-url" placeholder="https://discord.com/api/webhooks/..." style="flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: var(--font-sans); font-size: 0.88rem;">
+            <button class="btn-primary" style="padding: 10px 18px; font-size: 0.85rem;" onclick="saveWebhookSettings()">Save Webhook</button>
+            <button class="btn-secondary" style="padding: 10px 14px; font-size: 0.85rem;" onclick="testWebhookNotification()">Test Alert</button>
+          </div>
+          <div id="webhook-status-msg" style="font-size: 0.78rem; margin-top: 6px; font-weight: 600;"></div>
+        </div>
+
         <!-- Toggle Criminal Code System -->
         <div class="form-group">
           <label id="ui-activeCriminalCode" style="font-weight: 700;">Active Criminal Code System</label>
@@ -402,7 +429,7 @@
   <!-- DPDP Consent Dialog (Triggered on first load) -->
   <div class="overlay-modal" id="dpdp-consent-modal">
     <div class="modal-content">
-      <span class="modal-icon">🔒</span>
+      <span class="modal-icon">&#128274;</span>
       <h3 id="ui-dpdpTitle">Data Privacy Consent (DPDP Act 2023)</h3>
       <p id="ui-dpdpText">We value your privacy. In compliance with India's DPDP Act 2023, all dispute calculations are processed entirely on your device. We do not store or transmit your personal case details without explicit request.</p>
       <button class="modal-btn" onclick="acceptDPDP()" id="ui-dpdpAccept">Agree & Proceed</button>
@@ -412,7 +439,7 @@
   <!-- Safety Disclaimer Confirmation Modal (Triggered after DPDP consent on first load) -->
   <div class="overlay-modal" id="disclaimer-modal">
     <div class="modal-content">
-      <span class="modal-icon">⚖️</span>
+      <span class="modal-icon">&#9878;</span>
       <h3 id="ui-disclaimerTitle">Mandatory Safety Disclaimer</h3>
       <p id="ui-disclaimerText">NyaySetu is an informational tool, NOT a licensed legal advisor. The diagnostic analysis provided does not constitute legal advice. You must consult a qualified advocate before taking any formal legal action.</p>
       <button class="modal-btn" onclick="acceptDisclaimer()" id="ui-disclaimerAccept">I Understand & Accept</button>
@@ -425,10 +452,10 @@
       <div class="checkout-header">
         <span class="checkout-badge">NyaySetu Premium</span>
         <h3 class="checkout-title" id="ui-checkoutTitle">Secure Payment Checkout</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;" id="ui-checkoutSubtitle">Pay ₹99 to generate your legally structured demand notice.</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;" id="ui-checkoutSubtitle">Pay Rs.99 to generate your legally structured demand notice.</p>
       </div>
 
-      <div class="checkout-price">₹99</div>
+      <div class="checkout-price">Rs.99</div>
 
       <div class="payment-methods">
         <button class="payment-btn" onclick="simulatePayment('UPI')" id="pay-upi">UPI</button>
@@ -445,10 +472,121 @@
   <!-- Payment Success Dialog -->
   <div class="overlay-modal" id="success-modal">
     <div class="modal-content" style="max-width: 420px; text-align: center;">
-      <div class="success-icon">✓</div>
+      <div class="success-icon">&#10003;</div>
       <h3 id="ui-paymentSuccessHeader">Payment Successful!</h3>
       <p id="ui-paySuccessMsg">Payment Successful! Your notice PDF has been generated.</p>
       <button class="modal-btn" onclick="closeSuccessModal()" id="ui-successClose">Close</button>
+    </div>
+  </div>
+
+  <!-- Lawyer Profile Modal -->
+  <div class="overlay-modal" id="lawyer-profile-modal">
+    <div class="modal-content" style="max-width: 540px; text-align: left; position: relative;">
+      <button class="btn-secondary" onclick="closeLawyerProfileModal()" style="position: absolute; top: 16px; right: 16px; padding: 4px 10px; font-size: 1.2rem; line-height: 1; border-radius: 50%;">&times;</button>
+      <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 20px; padding-right: 32px;">
+        <div class="lawyer-avatar" id="prof-avatar" style="width: 68px; height: 68px; font-size: 1.8rem; flex-shrink: 0;"></div>
+        <div>
+          <h3 id="prof-name" style="margin: 0; color: var(--primary); font-size: 1.25rem;">Advocate Name</h3>
+          <div id="prof-bar" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; margin-top: 2px;"></div>
+          <div id="prof-rating" class="rating-stars" style="font-size: 0.95rem; margin-top: 4px;"></div>
+        </div>
+      </div>
+
+      <div class="lawyer-stats" style="margin-bottom: 16px;">
+        <div class="stat-item">
+          <span class="stat-label" id="prof-lbl-exp">Experience</span>
+          <span class="stat-value" id="prof-experience"></span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label" id="prof-lbl-fee">Consultation Fee</span>
+          <span class="stat-value" id="prof-fee"></span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">City</span>
+          <span class="stat-value" id="prof-city"></span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label" id="prof-lbl-lang">Languages</span>
+          <span class="stat-value" id="prof-languages"></span>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Specializations</h4>
+        <div class="lawyer-badges" id="prof-badges"></div>
+      </div>
+
+      <div style="background: var(--bg-main); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 20px; font-size: 0.88rem; border: 1px solid var(--border-color);">
+        <div style="margin-bottom: 6px;"><strong>📞 Phone:</strong> <span id="prof-phone"></span></div>
+        <div><strong>✉️ Email:</strong> <span id="prof-email"></span></div>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button class="btn-secondary" style="flex: 1;" onclick="closeLawyerProfileModal()">Close</button>
+        <button class="btn-primary" style="flex: 1;" id="prof-book-btn">Book Consultation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lawyer Consultation Booking Modal -->
+  <div class="overlay-modal" id="lawyer-booking-modal">
+    <div class="modal-content" style="max-width: 520px; text-align: left; position: relative;">
+      <button class="btn-secondary" onclick="closeLawyerBookingModal()" style="position: absolute; top: 16px; right: 16px; padding: 4px 10px; font-size: 1.2rem; line-height: 1; border-radius: 50%;">&times;</button>
+      <div style="margin-bottom: 20px; padding-right: 32px;">
+        <h3 id="booking-modal-title" style="margin: 0; color: var(--primary); font-size: 1.25rem;">Book Consultation</h3>
+        <p id="booking-lawyer-sub" style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; font-weight: 500;"></p>
+      </div>
+
+      <form id="lawyer-booking-form" onsubmit="submitLawyerBooking(event)">
+        <input type="hidden" id="booking-lawyer-name">
+        
+        <div style="margin-bottom: 14px;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;" id="ui-consultationType">Consultation Mode</label>
+          <select id="booking-mode" class="filter-select" style="width: 100%; padding: 10px;" required>
+            <option value="Video Conference">📹 Video Conference (Google Meet / Zoom)</option>
+            <option value="Phone Consultation">📞 Phone Consultation</option>
+            <option value="In-Person Visit">🏢 In-Person Office Visit</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;" id="ui-preferredDate">Preferred Date & Time</label>
+          <input type="datetime-local" id="booking-datetime" class="form-control" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;" id="ui-yourName">Your Full Name</label>
+          <input type="text" id="booking-client-name" class="form-control" placeholder="Enter your full name" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;" id="ui-yourPhone">Contact Number</label>
+          <input type="tel" id="booking-client-phone" class="form-control" placeholder="+91 98765 43210" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;" id="ui-briefIssue">Brief Description of Legal Dispute</label>
+          <textarea id="booking-client-issue" class="form-control" rows="3" placeholder="Briefly describe your case or question..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required></textarea>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+          <button type="button" class="btn-secondary" style="flex: 1;" onclick="closeLawyerBookingModal()">Cancel</button>
+          <button type="submit" class="btn-primary" style="flex: 1;" id="ui-confirmBooking">Confirm Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Media Lightbox / Attachment Viewer Modal -->
+  <div class="overlay-modal" id="media-lightbox-modal">
+    <div class="modal-content" style="max-width: 800px; text-align: center; position: relative; background: #0f172a; color: #fff;">
+      <button class="btn-secondary" onclick="closeMediaLightbox()" style="position: absolute; top: 16px; right: 16px; padding: 4px 10px; font-size: 1.2rem; line-height: 1; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; border: none; cursor: pointer;">&times;</button>
+      <h3 id="lightbox-title" style="margin-bottom: 16px; font-size: 1.1rem; color: #f8fafc; text-align: left; padding-right: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Attached Evidence</h3>
+      <div id="lightbox-body" style="display: flex; justify-content: center; align-items: center; min-height: 300px; max-height: 70vh; overflow: auto; background: #020617; border-radius: 8px; padding: 12px;"></div>
+      <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+        <span id="lightbox-filename" style="font-size: 0.85rem; color: #94a3b8;"></span>
+        <a id="lightbox-download-link" download href="#" target="_blank" class="btn-primary" style="padding: 8px 16px; font-size: 0.85rem; text-decoration: none;">Download File</a>
+      </div>
     </div>
   </div>
 
